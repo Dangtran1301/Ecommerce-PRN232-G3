@@ -157,5 +157,22 @@ namespace OrderService.API.Services
             var dto = result.Map(_mapper.Map<IReadOnlyList<OrderDto>>(result.Items));
             return Result.Ok(dto);
         }
+
+        private Result ValidateStatusTransition(OrderStatus fromStatus, OrderStatus toStatus)
+        {
+            // Define valid status transitions
+            var validTransitions = new Dictionary<(OrderStatus from, OrderStatus to), bool>
+            {
+                [(OrderStatus.Pending, OrderStatus.Paid)] = true,
+                [(OrderStatus.Paid, OrderStatus.Completed)] = true,
+                [(OrderStatus.Pending, OrderStatus.Cancelled)] = true,
+                [(OrderStatus.Cancelled, OrderStatus.Pending)] = true, // Allow reopening cancelled orders
+            };
+
+            if (validTransitions.TryGetValue((fromStatus, toStatus), out var isValid) && isValid)
+                return Result.Ok();
+
+            return OrderErrors.InvalidStatusTransition(fromStatus.ToString(), toStatus.ToString());
+        }
     }
 }

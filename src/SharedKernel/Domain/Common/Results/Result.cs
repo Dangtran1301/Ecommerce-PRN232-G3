@@ -3,6 +3,7 @@
 public class Result
 {
     public bool IsSuccess { get; init; }
+    public bool IsFailure => !IsSuccess;
     public Error Error { get; init; } = Error.None;
 
     protected Result(bool success, Error? error)

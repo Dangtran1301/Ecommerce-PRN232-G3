@@ -21,5 +21,7 @@ namespace CatalogService.Application.Services.Interfaces
         Task<Result<PagedResult<StockDto>>> FilterPaged(PagedRequest request, CancellationToken cancellationToken = default);
 
         IQueryable<StockDto> AsQueryable();
+
+        Task<Result> ReduceStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default);
     }
 }

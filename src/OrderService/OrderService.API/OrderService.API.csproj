@@ -31,6 +31,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\SharedKernel\SharedKernel.csproj" />
+    <ProjectReference Include="..\..\CatalogService\CatalogService.Application\CatalogService.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- This project is referenced by PaymentService (Web->Web). Its appsettings*.json
+         would collide with the referencing project's files in the consumer's publish
+         output (NETSDK1152). Keep them in the build output for local runs; Docker gets
+         all config from environment variables, so exclude them from publish. -->
+    <Content Update="appsettings.json;appsettings.Development.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
 </Project>

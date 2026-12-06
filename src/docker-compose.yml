@@ -12,12 +12,23 @@ services:
       - authservice
       - userservice
       - catalogservice
+      - orderservice
+      - paymentservice
+      - cartservice
+      - stockservice
     environment:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
       - ASPNETCORE_URLS=${ASPNETCORE_URLS}
       - AuthService__BaseUrl=${AuthService__BaseUrl}
       - UserService__BaseUrl=${UserService__BaseUrl}
       - CatalogService__BaseUrl=${CatalogService__BaseUrl}
+      - OrderService__BaseUrl=${OrderService__BaseUrl}
+      - PaymentService__BaseUrl=${PaymentService__BaseUrl}
+      - CartService__BaseUrl=${CartService__BaseUrl}
+      - StockService__BaseUrl=${StockService__BaseUrl}
+      - Jwt__Issuer=${Jwt_Issuer}
+      - Jwt__Audience=${Jwt_Audience}
+      - Jwt__Key=${Jwt_Key}
     networks:
       - appnet
 
@@ -33,7 +44,8 @@ services:
       - ASPNETCORE_URLS=${ASPNETCORE_URLS}
       - ConnectionStrings__AuthDb=${AuthDb_Connection}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - appnet
 
@@ -49,7 +61,8 @@ services:
       - ASPNETCORE_URLS=${ASPNETCORE_URLS}
       - ConnectionStrings__UserDb=${UserDb_Connection}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - appnet
 
@@ -64,6 +77,77 @@ services:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
       - ASPNETCORE_URLS=${ASPNETCORE_URLS}
       - ConnectionStrings__CatalogDb=${CatalogDb_Connection}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - appnet
+
+  orderservice:
+    build:
+      context: .
+      dockerfile: OrderService/OrderService.API/Dockerfile
+    container_name: orderservice
+    ports:
+      - "8004:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
+      - ASPNETCORE_URLS=${ASPNETCORE_URLS}
+      - ConnectionStrings__DefaultConnection=${OrderDb_Connection}
+      - ConnectionStrings__CatalogDb=${CatalogDb_Connection}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - appnet
+
+  paymentservice:
+    build:
+      context: .
+      dockerfile: PaymentService/PaymentService.API/Dockerfile
+    container_name: paymentservice
+    ports:
+      - "8005:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
+      - ASPNETCORE_URLS=${ASPNETCORE_URLS}
+      - ConnectionStrings__DefaultConnection=${PaymentDb_Connection}
+      - OrderService__BaseUrl=http://orderservice:8080
+    depends_on:
+      db:
+        condition: service_healthy
+      orderservice:
+        condition: service_started
+    networks:
+      - appnet
+
+  cartservice:
+    build:
+      context: .
+      dockerfile: CartService/CartService.API/Dockerfile
+    container_name: cartservice
+    ports:
+      - "8006:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
+      - ASPNETCORE_URLS=${ASPNETCORE_URLS}
+      - ConnectionStrings__CartDb=${CartDb_Connection}
+    depends_on:
+      - db
+    networks:
+      - appnet
+
+  stockservice:
+    build:
+      context: .
+      dockerfile: StockService/StockService.API/Dockerfile
+    container_name: stockservice
+    ports:
+      - "8007:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
+      - ASPNETCORE_URLS=${ASPNETCORE_URLS}
+      - ConnectionStrings__StockDb=${StockDb_Connection}
     depends_on:
       - db
     networks:
@@ -82,7 +166,7 @@ services:
     networks:
       - appnet
     healthcheck:
-      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "${MSSQL_SA_PASSWORD}", "-Q", "SELECT 1"]
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "${MSSQL_SA_PASSWORD}", "-C", "-Q", "SELECT 1"]
       interval: 10s
       timeout: 5s
       retries: 10

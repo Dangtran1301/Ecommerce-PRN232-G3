@@ -89,5 +89,33 @@ namespace CatalogService.Application.Services
                 Location = s.Location
             });
         }
+
+        public async Task<Result> ReduceStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default)
+        {
+            // Find stock by product ID
+            var stock = await stockRepository.GetByProductIdAsync(productId, cancellationToken);
+
+            if (stock is null)
+                return StockErrors.NotFound(productId);
+
+            // Check if there's sufficient quantity
+            if (stock.Quantity < quantity)
+                return StockErrors.InsufficientQuantity(productId, quantity, stock.Quantity);
+
+            // Reduce the stock quantity
+            stock.Quantity -= quantity;
+
+            if (stock.Quantity == 0)
+            {
+                // Remove stock if quantity reaches 0
+                await stockRepository.Remove(stock, cancellationToken);
+            }
+            else
+            {
+                await stockRepository.Update(stock, cancellationToken);
+            }
+
+            return true;
+        }
     }
 }
