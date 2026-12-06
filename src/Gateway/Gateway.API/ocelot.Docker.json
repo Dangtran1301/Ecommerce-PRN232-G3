@@ -57,6 +57,32 @@
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ],
       "SwaggerKey": "catalog"
     },
+    {
+      "DownstreamPathTemplate": "/api/v1/Catalog/Brands",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "catalogservice",
+          "Port": 8080
+        }
+      ],
+      "UpstreamPathTemplate": "/brands",
+      "UpstreamHttpMethod": [ "GET", "POST" ],
+      "SwaggerKey": "catalog"
+    },
+    {
+      "DownstreamPathTemplate": "/api/v1/Catalog/Categories",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "catalogservice",
+          "Port": 8080
+        }
+      ],
+      "UpstreamPathTemplate": "/categories",
+      "UpstreamHttpMethod": [ "GET", "POST" ],
+      "SwaggerKey": "catalog"
+    },
 
     {
       "DownstreamPathTemplate": "/odata/ODataCategories",

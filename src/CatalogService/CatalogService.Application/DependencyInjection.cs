@@ -27,9 +27,9 @@ public static class DependencyInjection
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IBrandService, BrandService>();
         services.AddScoped<IProductService, ProductAppService>();
-        //services.AddScoped<IProductVariantService, ProductVariantService>();
+        services.AddScoped<IProductVariantService, ProductVariantService>();
         services.AddScoped<IProductAttributeService, ProductAttributeService>();
-        //services.AddScoped<IStockService, StockService>();
+        services.AddScoped<IStockService, StockService>();
         services.AddScoped(typeof(ISpecificationRepository<>), typeof(SpecificationRepository<>));
 
         services.AddScoped(typeof(IDynamicRepository<>), typeof(DynamicRepository<>));

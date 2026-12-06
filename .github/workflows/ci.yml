@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build
+        run: dotnet build src/Ecommerce-PRN232-G3.sln -c Release
+
+  push-images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        run: |
+          # One image per service; build context is src/, matching local docker-compose.yml
+          for SVC in AuthService CartService CatalogService Gateway OrderService PaymentService StockService UserService; do
+            L="$SVC"
+            L="$(echo "$L" | tr '[:upper:]' '[:lower:]')"
+            LATEST="ghcr.io/${{ github.repository }}/$L:latest"
+            SHA="ghcr.io/${{ github.repository }}/$L-${GITHUB_SHA:0:7}"
+            docker build -f src/$SVC/$SVC.API/Dockerfile -t $LATEST -t $SHA src/
+            docker push $LATEST
+            docker push $SHA
+          done
