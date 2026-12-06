@@ -39,6 +39,16 @@ where TEntity : Entity<TKey>
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteAsync(TKey id, CancellationToken cancellationToken = default)
+    {
+        var entity = await _dbSet.FindAsync([id], cancellationToken);
+        if (entity != null)
+        {
+            _dbSet.Remove(entity);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
     public async Task<PagedResult<TEntity>> GetPagedAsync(PagedRequest request, CancellationToken cancellationToken = default)
     {
         var query = _dbSet.AsNoTracking();

@@ -18,6 +18,8 @@ public interface IRepository<TEntity, in TKey> where TEntity : IEntity<TKey>
 
     Task Remove(TEntity entity, CancellationToken cancellationToken = default);
 
+    Task DeleteAsync(TKey id, CancellationToken cancellationToken = default);
+
     Task<PagedResult<TEntity>> GetPagedAsync(PagedRequest request, CancellationToken cancellationToken = default);
 
     Task<bool> AnyAsync(Expression<Func<TEntity, bool>>? predicate = null, CancellationToken cancellationToken = default);

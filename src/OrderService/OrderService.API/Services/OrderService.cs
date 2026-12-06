@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using CatalogService.Application.Services.Interfaces;
 using OrderService.API.DTOs;
 using OrderService.API.Errors;
 using OrderService.API.Models;
@@ -15,9 +16,12 @@ namespace OrderService.API.Services
         IOrderRepository repository,
         ISpecificationRepository<Order> specificationRepository,
         IDynamicRepository<Order> dynamicRepository,
-        IMapper mapper
+        IMapper mapper,
+        IStockService stockService
     ) : IOrderService
     {
+        private readonly IStockService _stockService = stockService;
+
         public async Task<Result<OrderDto>> GetByIdAsync(Guid id)
         {
             var order = await repository.GetByIdAsync(id);
@@ -34,8 +38,38 @@ namespace OrderService.API.Services
 
         public async Task<Result> CreateAsync(CreateOrderRequest request)
         {
+            // Validate order items
+            if (request.Items == null || request.Items.Count == 0)
+                return OrderErrors.EmptyOrderItems();
+
+            // Map to order entity
             var entity = mapper.Map<Order>(request);
+            entity.Status = OrderStatus.Pending;
+            entity.OrderDate = DateTime.UtcNow;
+
+            // Add order to repository
             await repository.AddAsync(entity);
+
+            // Try to reduce stock for each item
+            foreach (var item in request.Items)
+            {
+                var stockResult = await _stockService.ReduceStockAsync(item.ProductId, item.Quantity);
+                if (stockResult.IsFailure)
+                {
+                    // If stock reduction fails, rollback the order
+                    await repository.Remove(entity);
+                    return stockResult.Error;
+                }
+            }
+
+            // Transition from Pending to Paid (simulating payment confirmation)
+            entity.Status = OrderStatus.Paid;
+            await repository.Update(entity);
+
+            // Transition from Paid to Completed
+            entity.Status = OrderStatus.Completed;
+            await repository.Update(entity);
+
             return Result.Ok();
         }
 
@@ -44,6 +78,16 @@ namespace OrderService.API.Services
             var entity = await repository.GetByIdAsync(id);
             if (entity is null)
                 return OrderErrors.NotFound(id);
+
+            // Handle status transitions
+            if (request.Status.HasValue)
+            {
+                var statusTransitionResult = ValidateStatusTransition(entity.Status, request.Status.Value);
+                if (statusTransitionResult.IsFailure)
+                    return statusTransitionResult.Error;
+
+                entity.Status = request.Status.Value;
+            }
 
             mapper.Map(request, entity);
             await repository.Update(entity);
@@ -106,6 +150,23 @@ namespace OrderService.API.Services
             var spec = new OrderFilterSpecification(filter);
             var list = await specificationRepository.ListAsync(spec);
             return Result.Ok(mapper.Map<IReadOnlyList<OrderDto>>(list));
+        }
+
+        private Result ValidateStatusTransition(OrderStatus fromStatus, OrderStatus toStatus)
+        {
+            // Define valid status transitions
+            var validTransitions = new Dictionary<(OrderStatus from, OrderStatus to), bool>
+            {
+                [(OrderStatus.Pending, OrderStatus.Paid)] = true,
+                [(OrderStatus.Paid, OrderStatus.Completed)] = true,
+                [(OrderStatus.Pending, OrderStatus.Cancelled)] = true,
+                [(OrderStatus.Cancelled, OrderStatus.Pending)] = true, // Allow reopening cancelled orders
+            };
+
+            if (validTransitions.TryGetValue((fromStatus, toStatus), out var isValid) && isValid)
+                return Result.Ok();
+
+            return OrderErrors.InvalidStatusTransition(fromStatus.ToString(), toStatus.ToString());
         }
     }
 }
